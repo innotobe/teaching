@@ -1,0 +1,331 @@
+%=====================================================================
+%  Advanced Optimization -- Chapter 19 map (one page)
+%  Nocedal & Wright, Chapter 19: Interior-Point Methods for Nonlinear Programming
+%  One algorithm, two views. Equations, their names, and the order of the steps.
+%  Fonts, colours and notation follow ch19v4.tex. Equation numbers and pages
+%  follow the book. IPOPT log tags are not in the book.
+%=====================================================================
+\documentclass[aspectratio=169,12pt]{beamer}
+\geometry{paperwidth=46cm,paperheight=25.875cm}
+
+\usetheme{default}
+\usecolortheme{seahorse}
+\useinnertheme{rectangles}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{}
+
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,shapes.multipart,calc,backgrounds}
+% no math subscript below 8pt
+\DeclareMathSizes{12}{12}{8}{8}
+\DeclareMathSizes{10.95}{10.95}{8}{8}
+\DeclareMathSizes{10}{10}{8}{8}
+
+% Chapter 19 notation (all as in the book)
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\cE}{\mathcal{E}}
+\newcommand{\cI}{\mathcal{I}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\hessL}{\nabla_{xx}^{2}\cL}
+\newcommand{\Ae}{A_{\cE}}
+\newcommand{\Ai}{A_{\cI}}
+\newcommand{\eqn}[1]{\text{\small(#1)}}
+
+% colours
+\definecolor{vone}{rgb}{0.20,0.20,0.70}      % view 1: the deck's structure blue
+\definecolor{vtwo}{rgb}{0.05,0.42,0.36}      % view 2
+\colorlet{neut}{black!70}                    % problem and loops
+\colorlet{caut}{red!65!black}                % the deck's alert colour
+
+% pieces of a node
+\newcommand{\num}[1]{{\setlength{\fboxsep}{2pt}\colorbox{black!82}{\color{white}\bfseries\footnotesize\makebox[0.8em]{#1}}}\hspace{0.45em}}
+\newcommand{\ttl}[2]{\textbf{#1}\hfill{\footnotesize\color{black!55}#2}}
+\newcommand{\caut}[1]{{\footnotesize\color{caut}#1\par}}
+\newcommand{\sm}[1]{{\footnotesize #1\par}}
+\newcommand{\ipt}[1]{{\footnotesize\color{black!55}IPOPT log: #1\par}}
+\newcommand{\eq}[2]{\noindent\hspace*{0.6em}$\displaystyle #1$\hfill{\footnotesize #2}\par}
+\newcommand{\gap}{\vspace{3pt}}
+
+\tikzset{
+  blk/.style={draw=#1!75!black, line width=0.7pt, rectangle split, rectangle split parts=2,
+              rectangle split part fill={#1!20,white}, inner xsep=0.18cm, inner ysep=0.12cm,
+              align=flush left, anchor=north west, font=\small},
+  flow/.style={-{Stealth[length=3.2mm,width=2.4mm]}, line width=1.1pt, draw=black!72, rounded corners=2pt},
+  both/.style={{Stealth[length=3.2mm,width=2.4mm]}-{Stealth[length=3.2mm,width=2.4mm]}, line width=1.1pt, draw=black!72},
+  lbl/.style={font=\footnotesize\itshape, text=black!85, inner sep=1.5pt},
+  lane/.style={font=\bfseries, anchor=west, inner sep=0pt},
+}
+
+% column positions (left edges) and text widths
+\newcommand{\colxA}{1.5}   \newcommand{\colwA}{7.44cm}    % column 1: 1.5 -- 9.3
+\newcommand{\colxB}{11.5}  \newcommand{\colwB}{11.24cm}   % column 2: 11.5 -- 23.1
+\newcommand{\colxC}{24.6}  \newcommand{\colwC}{10.54cm}   % column 3: 24.6 -- 35.5
+\newcommand{\colxD}{37.5}  \newcommand{\colwD}{7.44cm}    % column 4: 37.5 -- 45.3
+\newcommand{\rowT}{24.55}                                 % top of the loop row
+
+\begin{document}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay,shift={(current page.south west)},x=1cm,y=1cm]
+
+%---------------------------------------------------------------- title
+\node[anchor=west,inner sep=0pt] at (0.5,25.27)
+  {{\LARGE\bfseries Chapter 19 map}\quad{\Large Interior-point method for nonlinear programming: one algorithm, two views}};
+\node[anchor=east,inner sep=0pt,text=black!62,align=right,font=\footnotesize] at (45.5,25.27)
+  {Equation numbers and pages: Nocedal \& Wright, \emph{Numerical Optimization}, 2nd ed.\quad Black numbers 1--8: order of the steps.\\
+   {\color{caut}Red}: statements that are easy to confuse.\quad Gray: where the step shows in the IPOPT iteration log. (Not in the book.)};
+
+%================================================================ row T: problem and loops
+\node[blk=neut,text width=8.74cm] (P) at (\colxA,\rowT) {%
+  \ttl{The problem with slacks (19.1)}{p.~564}
+  \nodepart{two}
+  \eq{\min_{x,s}\ f(x)\quad\text{s.t.}\quad c_{\cE}(x)=0,\ \ c_{\cI}(x)-s=0,\ \ s\ge 0}{}
+  \gap
+  \sm{$x\in\R^{n}$; $l$ equalities, $m$ inequalities. Multipliers $y\in\R^{l}$, $z\in\R^{m}$.
+      $S=\mathrm{diag}(s)$, $Z=\mathrm{diag}(z)$, $e=(1,\dots,1)^{T}$.}};
+
+\node[blk=neut,text width=6.64cm] (ST) at (\colxB,\rowT) {%
+  \ttl{\num{8}Stopping test}{p.~577}
+  \nodepart{two}
+  \eq{E(x_{k},s_{k},y_{k},z_{k};0)\le\epsilon_{\rm TOL}\ ?}{}
+  \gap
+  \sm{Yes: stop. The KKT conditions of (19.1) hold to the tolerance $\epsilon_{\rm TOL}$.}
+  \ipt{\texttt{inf\_pr}, \texttt{inf\_du}}};
+
+\node[blk=neut,text width=14.44cm] (MU) at (20.7,\rowT) {%
+  \ttl{\num{7}Decrease $\mu$}{p.~572}
+  \nodepart{two}
+  \textbf{Fiacco--McCormick:} $\mu\leftarrow\sigma\mu$, $\sigma\in(0,1)$ \eqn{19.18}, once the inner test holds.\par
+  \textbf{Adaptive:} $\mu_{k+1}=\sigma_{k}\,s_{k}^{T}z_{k}/m$ \eqn{19.19}, at every iteration.\par
+  \gap
+  \ipt{\texttt{lg(mu)}}};
+
+\node[blk=neut,text width=\colwD] (IN) at (\colxD,\rowT) {%
+  \ttl{\num{7}Inner test ($\mu$ fixed)}{p.~577}
+  \nodepart{two}
+  \eq{E(x_{k},s_{k},y_{k},z_{k};\mu)\le\epsilon_{\mu}\ ?}{}
+  \gap
+  \sm{$E$ \eqn{19.10}: the largest norm among the four left sides of (19.2).}};
+
+% reference heights below row T
+\path let \p1=(P.south), \p2=(ST.south), \p3=(MU.south), \p4=(IN.south) in
+  coordinate (Tbot) at (0,{min(\y1,\y2,\y3,\y4)});
+\coordinate (yT)    at ($(Tbot)+(0,-0.42)$);   % arrow labels between row T and view 1
+\coordinate (Atop)  at ($(Tbot)+(0,-0.84)$);   % top of the view-1 band
+\coordinate (rowA)  at ($(Atop)+(0,-0.68)$);   % top of the view-1 nodes
+
+%================================================================ row A: view 1
+\node[blk=vone,text width=\colwA] (V1) at (\colxA,0 |- rowA) {%
+  \ttl{Perturbed KKT conditions (19.2)}{p.~564}
+  \nodepart{two}
+  \eq{\nabla f-\Ae^{T}y-\Ai^{T}z=0}{(19.2a)}
+  \eq{Sz-\mu e=0}{(19.2b)}
+  \eq{c_{\cE}=0,\qquad c_{\cI}-s=0}{(19.2c--d)}
+  \gap
+  \sm{with $\mu>0$ and $s,z>0$. For each $\mu$ the solution is a point of the primal-dual central path
+      (p.~565); the iterates stay near this path, not on it.}
+  \gap
+  \caut{Nonlinear equations in $(x,s,y,z)$. Perturbed, not relaxed: $s_{i}z_{i}=0$ is replaced by the
+        equation $s_{i}z_{i}=\mu$.}};
+
+\node[blk=vone,text width=\colwB] (K) at (\colxB,0 |- rowA) {%
+  \ttl{\num{1}Solve the KKT system (19.12) for the step $p$}{p.~569}
+  \nodepart{two}
+  \sm{Newton's method on (19.2) gives the primal-dual system (19.6). Its symmetric form:}
+  \gap
+  {\setlength{\arraycolsep}{3.5pt}\noindent\hfil$\displaystyle
+     \begin{bmatrix}
+       \hessL & 0 & \Ae^{T} & \Ai^{T}\\
+       0 & \Sigma & 0 & -I\\
+       \Ae & 0 & 0 & 0\\
+       \Ai & -I & 0 & 0
+     \end{bmatrix}
+     \begin{bmatrix} p_{x}\\ p_{s}\\ -p_{y}\\ -p_{z}\end{bmatrix}
+     =-\begin{bmatrix} \nabla f-\Ae^{T}y-\Ai^{T}z\\ z-\mu S^{-1}e\\ c_{\cE}\\ c_{\cI}-s\end{bmatrix}$\par}
+  \gap
+  $\Sigma=S^{-1}Z$ \eqn{19.13}.
+  {\footnotesize Size $n+2m+l$. Reduced forms (pp.~570--571): (19.15) without $p_{s}$, size $n+m+l$; (19.16) also without $p_{z}$, size $n+l$.}\par
+  \gap
+  \caut{(19.2): KKT conditions, nonlinear. (19.12): KKT system, linear. Its solution $p$ is one Newton step for (19.2).}};
+
+\node[blk=vone,text width=\colwC] (FB) at (\colxC,0 |- rowA) {%
+  \ttl{\num{2}Fraction to the boundary rule (19.9)}{p.~567}
+  \nodepart{two}
+  \eq{\alpha_{s}^{\max}=\max\{\alpha\in(0,1]:\ s+\alpha p_{s}\ge(1-\tau)s\}}{}
+  \eq{\alpha_{z}^{\max}=\max\{\alpha\in(0,1]:\ z+\alpha p_{z}\ge(1-\tau)z\}}{}
+  \gap
+  $\tau\in(0,1)$, typically $0.995$.\par
+  \gap
+  \caut{It only keeps $s,z>0$; it is not the acceptance test. ``Interior'' means $s,z>0$:
+        an iterate $x$ may violate $c_{\cI}(x)\ge 0$.}};
+
+\node[blk=vone,text width=\colwD] (UP) at (\colxD,0 |- rowA) {%
+  \ttl{New iterate (19.28)}{p.~575}
+  \nodepart{two}
+  \eq{x^{+}=x+\alpha_{s}p_{x},\quad s^{+}=s+\alpha_{s}p_{s}}{}
+  \eq{y^{+}=y+\alpha_{z}p_{y},\quad z^{+}=z+\alpha_{z}p_{z}}{}
+  \gap
+  \sm{Algorithm 19.1 has no test: right after step 2 it takes $\alpha_{s}=\alpha_{s}^{\max}$,
+      $\alpha_{z}=\alpha_{z}^{\max}$ \eqn{19.8}.}
+  \ipt{\texttt{alpha\_pr}, \texttt{alpha\_du}}};
+
+% reference heights below row A
+\path let \p1=(V1.south), \p2=(K.south), \p3=(FB.south), \p4=(UP.south) in
+  coordinate (Abot) at (0,{min(\y1,\y2,\y3,\y4)-0.28cm});   % bottom of the view-1 band
+\coordinate (yA)    at ($(Abot)+(0,-0.30)$);   % arrow labels between the bands
+\coordinate (Btop)  at ($(Abot)+(0,-0.60)$);   % top of the view-2 band
+\coordinate (rowB)  at ($(Btop)+(0,-0.68)$);   % top of the view-2 nodes
+
+%================================================================ row B: view 2
+\node[blk=vtwo,text width=\colwA] (V2) at (\colxA,0 |- rowB) {%
+  \ttl{Barrier problem (19.4)}{p.~565}
+  \nodepart{two}
+  \eq{\min_{x,s}\ f(x)-\mu\sum_{i=1}^{m}\log s_{i}}{}
+  \eq{\text{s.t.}\ \ c_{\cE}(x)=0,\ \ c_{\cI}(x)-s=0}{}
+  \gap
+  \sm{$s\ge 0$ is not imposed: $-\mu\log s_{i}$ grows without bound as $s_{i}\downarrow 0$, so $s$ stays positive.
+      Its KKT conditions are (19.5).}};
+
+\node[blk=vtwo,text width=\colwB] (IC) at (\colxB,0 |- rowB) {%
+  \ttl{\num{1}Check the inertia; correct the matrix (19.25)}{pp.~573--574}
+  \nodepart{two}
+  (19.12) is also the KKT system of a quadratic model of (19.4). Its solution $p$ minimizes that model,
+  and for $\nu$ large enough is a descent direction for $\phi_{\nu}$ of step 3, if $G$ is positive definite
+  on the null space of $A$ \eqn{19.23}:\par
+  \gap
+  {\setlength{\arraycolsep}{3.5pt}\noindent\hfil$\displaystyle
+     G=\begin{bmatrix}\hessL & 0\\ 0 & \Sigma\end{bmatrix},\qquad
+     A=\begin{bmatrix}\Ae & 0\\ \Ai & -I\end{bmatrix}.$\par}
+  \gap
+  By Theorem 16.3, (19.23) holds if the inertia of the matrix in (19.12) is $(n+m,\ l+m,\ 0)$ \eqn{19.24}.\par
+  \gap
+  Otherwise: $\hessL+\delta I$ in place of $\hessL$, $\delta>0$; $-\gamma I$ in the $(3,3)$ block against a
+  rank-deficient $\Ae$ \eqn{19.25}. Factor again.\par
+  \gap
+  \caut{The matrix in (19.12) is indefinite whenever there is a constraint. The condition concerns $G$, and only on the null space of $A$.}
+  \ipt{\texttt{lg(rg)}}};
+
+\node[blk=vtwo,text width=\colwC] (AC) at (\colxC,0 |- rowB) {%
+  \ttl{\num{3}Step acceptance test}{pp.~575--577}
+  \nodepart{two}
+  Trial point $(x+\alpha_{s}p_{x},\ s+\alpha_{s}p_{s})$, first with $\alpha_{s}=\alpha_{s}^{\max}$.\par
+  \gap
+  \textbf{Merit function} \eqn{19.26}: accept if $\phi_{\nu}$ decreases sufficiently (the inequality in Algorithm 19.2),\par
+  \eq{\phi_{\nu}(x,s)=f(x)-\mu\sum_{i=1}^{m}\log s_{i}+\nu\|c_{\cE}(x)\|+\nu\|c_{\cI}(x)-s\|,}{}
+  \gap
+  \textbf{or filter} (\S15.4): pairs $\bigl(f(x)-\mu\sum_{i}\log s_{i},\ \|(c_{\cE}(x),c_{\cI}(x)-s)\|\bigr)$;
+  accept if (15.33) holds for every pair in the filter.\par
+  \gap
+  \caut{$\mu$: barrier parameter. $\nu$: penalty parameter (Chapter 15 writes $\mu$ for it).
+        The filter compares with every stored pair, not only with the previous iterate.}
+  \ipt{\texttt{f}, \texttt{h} after \texttt{alpha\_pr}}};
+
+\node[blk=vtwo,text width=\colwD] (SOC) at (\colxD,0 |- rowB) {%
+  \ttl{\num{4}Second-order correction (15.36)}{p.~443}
+  \nodepart{two}
+  \eq{\hat p_{k}=-A_{k}^{T}(A_{k}A_{k}^{T})^{-1}c(x_{k}+p_{k})}{}
+  \gap
+  \sm{From Chapter 15. Here the variables are $(x,s)$, $c=(c_{\cE},\,c_{\cI}-s)$, $A_{k}$ is the matrix $A$ of (19.23),
+      and $p_{k}$ is the rejected first trial step. Test the point $x_{k}+p_{k}+\hat p_{k}$ as in step 3.}
+  \gap
+  \caut{Tried right after the first rejection, before backtracking. If this point is rejected too,
+        $\hat p_{k}$ is discarded.}
+  {\footnotesize\color{black!55}IPOPT: up to 4 corrections, added up. Log: \texttt{F}, \texttt{H} after \texttt{alpha\_pr}\par}};
+
+%================================================================ row C: view 2, continued
+\coordinate (rowC) at ($(AC.south)+(0,-0.98)$);
+\coordinate (yC)   at ($(AC.south)+(0,-0.49)$);
+
+\node[blk=vtwo,text width=\colwC] (BT) at (\colxC,0 |- rowC) {%
+  \ttl{\num{5}Backtracking along $p$ (19.27)}{p.~575}
+  \nodepart{two}
+  \eq{\alpha_{s}\in(0,\alpha_{s}^{\max}],\qquad \alpha_{z}\in(0,\alpha_{z}^{\max}]}{}
+  \gap
+  Reduce $\alpha_{s}$ and repeat the test of step 3 at the new trial point.\par
+  \gap
+  \caut{The direction $p$ stays the same. Only sufficient decrease is tested; the Wolfe curvature condition is not used.}
+  \ipt{\texttt{ls}}};
+
+\node[blk=vtwo,text width=\colwD] (RS) at (\colxD,0 |- rowC) {%
+  \ttl{\num{6}Feasibility restoration phase}{p.~439}
+  \nodepart{two}
+  \sm{From Chapter 15; p.~575. Entered when $\alpha_{s}$ falls below a threshold $\alpha_{\min}$. It reduces only the
+      violation $\|(c_{\cE}(x),c_{\cI}(x)-s)\|$, without $f$, until a point is acceptable to the filter.}
+  \gap
+  \caut{It can end at an infeasible point that locally minimizes the violation: local infeasibility.}
+  \ipt{\texttt{R} after \texttt{alpha\_pr}; \texttt{r} after \texttt{iter}}};
+
+%================================================================ legend
+\path let \p1=(V2.south), \p2=(IC.south) in coordinate (Lbot) at (0,{min(\y1,\y2)});
+\node[draw=black!45,line width=0.6pt,fill=white,text width=21.2cm,inner xsep=0.2cm,inner ysep=0.16cm,
+      align=flush left,anchor=north west,font=\small] (LG) at ($(\colxA,0 |- Lbot)+(0,-0.62)$) {%
+  \textbf{How the two views share one algorithm}\par\gap
+  {\color{vone!85!black}\textbf{View 1}} gives the step: Newton's method on the perturbed KKT conditions (19.2).
+  It only seeks a KKT point, so the step can move toward a maximizer or a saddle point (p.~573).
+  The loops and the blue row alone are Algorithm 19.1 (p.~568).\par\gap
+  {\color{vtwo!90!black}\textbf{View 2}} gives the measure of progress: the barrier function of (19.4), inside $\phi_{\nu}$
+  or the filter. It corrects the matrix in step 1 and accepts or rejects trial points in steps 3--6.\par\gap
+  Algorithm 19.2 (p.~577) is Algorithm 19.1 with (19.25) and with steps 3 and 5 for the merit function.
+  Steps 4 and 6 and the filter come from Chapter 15.\par\gap
+  {\footnotesize $\Ae$, $\Ai$: Jacobians of $c_{\cE}$, $c_{\cI}$.\quad $\nabla f$, $c_{\cE}$, $c_{\cI}$, $\Ae$, $\Ai$ written without an argument are evaluated at the current $x$.}};
+
+%---------------------------------------------------------------- bands and lane names
+\begin{scope}[on background layer]
+  \fill[vone!6] (0.15,0 |- Atop) rectangle (45.88,0 |- Abot);
+  \fill[vtwo!7] (0.15,0 |- Btop) -- (45.88,0 |- Btop) -- (45.88,0.25) -- (23.85,0.25)
+                -- ($(23.85,0 |- Lbot)+(0,-0.3)$) -- ($(0.15,0 |- Lbot)+(0,-0.3)$) -- cycle;
+\end{scope}
+\node[lane,text=vone!85!black] at ($(\colxA,0 |- Atop)+(0,-0.34)$) {VIEW 1: EQUATIONS};
+\node[lane,text=vtwo!90!black] at ($(\colxA,0 |- Btop)+(0,-0.34)$) {VIEW 2: MINIMIZATION};
+
+%================================================================ arrows
+\coordinate (hA) at ($(K.north)+(0,-1.45)$);    % height of the horizontal arrows in view 1
+\coordinate (hB) at ($(IC.north)+(0,-1.45)$);   % ... in view 2
+\coordinate (hC) at ($(BT.north)+(0,-1.25)$);   % ... in the last row
+\coordinate (hT) at ($(IN.north)+(0,-1.25)$);   % ... in the loop row
+
+% problem -> two views
+\draw[flow] (8.4,0 |- P.south) -- (8.4,0 |- V1.north);
+\node[lbl,anchor=east] at (8.25,0 |- yT) {KKT conditions of (19.1), then $\mu>0$};
+\draw[flow] (P.west) -- (0.95,0 |- P.west) -- (0.95,0 |- V2.west) -- (V2.west);
+\node[lbl,rotate=90,anchor=center] at ($(0.55,0 |- V1.west)+(0,-0.3)$) {barrier term $-\mu\sum_{i}\log s_{i}$ in place of $s\ge 0$};
+\draw[both] (8.4,0 |- V1.south) -- (8.4,0 |- V2.north);
+\node[lbl,anchor=east] at (8.25,0 |- yA) {(19.5b)\,$\times\,S$ = (19.2b): same solutions};
+
+% views -> step 1
+\draw[flow] (V1.east |- hA) -- node[lbl,above,align=center]{Newton's\\method} (K.west |- hA);
+\draw[flow] (V2.east |- hB) -- node[lbl,above,align=center]{quadratic\\model} (IC.west |- hB);
+\draw[flow] (15.8,0 |- K.south) -- (15.8,0 |- IC.north);
+\node[lbl,anchor=east] at (15.65,0 |- yA) {factorization $LBL^{T}$: inertia};
+\draw[flow] (17.6,0 |- IC.north) -- (17.6,0 |- K.south);
+\node[lbl,anchor=west] at (17.75,0 |- yA) {inertia wrong: (19.25), solve again};
+
+% step 1 -> 2 -> 3
+\draw[flow] (K.east |- hA) -- node[lbl,above]{step $p$} (FB.west |- hA);
+\draw[flow] (27.6,0 |- FB.south) -- (27.6,0 |- AC.north);
+\node[lbl,anchor=west] at (27.75,0 |- yA) {first trial: $\alpha_{s}=\alpha_{s}^{\max}$};
+
+% acceptance chain
+\draw[flow] (34.7,0 |- AC.north) -- (34.7,0 |- yA) -- (39.2,0 |- yA) -- (39.2,0 |- UP.south);
+\draw[flow] (42.4,0 |- SOC.north) -- (42.4,0 |- UP.south);
+\node[lbl,anchor=center] at ($(40.8,0 |- Abot)+(0,0.45)$) {accepted};
+\draw[flow] (AC.east |- hB) -- node[lbl,above]{rejected} (SOC.west |- hB);
+\draw[flow] (40.0,0 |- SOC.south) -- (40.0,0 |- yC) -- (33.8,0 |- yC) -- (33.8,0 |- BT.north);
+\node[lbl,anchor=south] at ($(36.9,0 |- yC)+(0,0.03)$) {rejected};
+\draw[flow] (27.6,0 |- BT.north) -- (27.6,0 |- AC.south);
+\node[lbl,anchor=west] at (27.75,0 |- yC) {smaller $\alpha_{s}$: test again};
+\draw[flow] (BT.east |- hC) -- node[lbl,above]{$\alpha_{s}\!<\!\alpha_{\min}$} (RS.west |- hC);
+\draw[flow] (RS.east |- hC) -- (45.62,0 |- hC) -- (45.62,0 |- hA) -- (UP.east |- hA);
+
+% loops
+\draw[flow] (43.2,0 |- UP.north) -- (43.2,0 |- IN.south);
+\draw[flow] (IN.west |- hT) -- node[lbl,above]{yes} (MU.east |- hT);
+\draw[flow] (MU.west |- hT) -- (ST.east |- hT);
+\draw[flow] (39.4,0 |- IN.south) -- (39.4,0 |- yT) -- (22.2,0 |- yT) -- (22.2,0 |- K.north);
+\node[lbl,anchor=south] at ($(30.8,0 |- yT)+(0,0.03)$) {no: next iteration with the same $\mu$};
+\draw[flow] (15.4,0 |- ST.south) -- (15.4,0 |- K.north);
+\node[lbl,anchor=west] at (15.55,0 |- yT) {no: next iteration with the new $\mu$};
+
+\end{tikzpicture}
+\end{frame}
+\end{document}

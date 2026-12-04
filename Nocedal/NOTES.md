@@ -29,7 +29,7 @@
 | 7 | ch07v3 | ch07v3.tex (ch07v2.tex도 보관) | 30장 (2026-11-02). v3: 4쪽 오타, 10쪽 Alg 7.2 셋째 if 분리, 12쪽 preconditioned subproblem 명시, 13쪽 Lanczos 안 다룸 표시, 8쪽 AD(책 §8.2 pp. 215–216 인용), 22쪽 IPOPT 한 줄 |
 | 10 | ch10v2 | ch10v2.tex | 30장 (2026-10-10). 시간이 되면 10월 22일 |
 | 12 | ch12v8 | ch12v8.tex | 25장 (2026-11-26). v7에 Example 12.9 그림 한 장 추가. ch12v7(24장), ch12v6(23장, v5와 같은 내용), ch12v4(35장), ch12v3(31장), ch12v2(27장), 구 ch12.pdf(17장)는 보관 |
-| 19 | ch19v4 | ch19v4.tex | 35장 (2026-11-29). v3에 등식제약 QP 한 장(7쪽)을 더한 것. Ch. 15·16·Appendix B에서 Ch. 19가 쓰는 내용을 포함. ch19v3(34장)와 구 ch19.pdf는 보관. ch19v2는 대화에서만 오간 초안이라 repo에 없다 |
+| 19 | ch19v4 | ch19v4.tex | 35장 (2026-11-29). v3에 등식제약 QP 한 장(7쪽)을 더한 것. Ch. 15·16·Appendix B에서 Ch. 19가 쓰는 내용을 포함. ch19v3(34장)와 구 ch19.pdf는 보관. ch19v2는 대화에서만 오간 초안이라 repo에 없다. 한 장짜리 지도 ch19map, ch19map-overview(2026-12-04)는 덱이 아니다 |
 
 Ch. 8, 9, 11, 16–18 덱도 있으나 수업 범위 밖이다.
 
@@ -316,6 +316,33 @@ Ch. 8, 9, 11, 16–18 덱도 있으나 수업 범위 밖이다.
   책과 다르게 처리한 곳: (16.3a)·(16.3b)를 한 줄로 쓰고 q(x) 기호를 뺐다. 책은 KKT matrix (16.7)을 (16.5)(미지수가 (−p, λ*))에서 도입하는데,
   덱은 "(16.4)에서 −λ*를 미지수로 두면 대칭"이라고 썼다(같은 행렬이다).
   회차 제안 (v4 쪽 번호): 3회면 1–13쪽 / 14–25쪽 / 26–35쪽(+ 실제 log 읽기). 2회면 1–19쪽 / 20–35쪽.
+- ch19map, ch19map-overview (2026-12-04, 각 1장, `.tex`는 `src/`): 덱이 아니라 한 장짜리 지도다. 덱 버전 번호와 무관하고, 덱은 ch19v4 그대로다.
+  교수님 요청(12/4): 어느 블록이 어디에 쓰이는지 보여 주는 큰 그림이 필요하다. 혼동하기 쉬운 것을 모두 넣고, 식과 식 이름이 화살표로 이어지는 도식으로 만든다.
+  이어서, 정보가 많으니 더 높은 수준의 개략도도 만들고 자세한 것은 책과 덱에서 찾게 하라고 했다.
+  ch19map (46 × 25.875 cm, 16:9): 맨 윗줄에 문제 (19.1)과 loop(inner test, μ 감소, stopping test).
+  파란 줄 View 1(equations): (19.2) → KKT system (19.12) → fraction to the boundary (19.9) → new iterate (19.28). 이 줄과 loop만이면 Algorithm 19.1.
+  초록 줄 View 2(minimization): barrier problem (19.4) → inertia (19.23)–(19.25) → step acceptance (19.26) 또는 filter (15.33) →
+  second-order correction (15.36) → backtracking (19.27) → restoration phase.
+  검은 번호 1–8은 아래 판서 목록의 번호다. 빨간 글씨는 혼동하기 쉬운 지점(KKT conditions와 KKT system, perturb와 relax, "interior"는 s, z > 0,
+  μ와 ν, (19.9)는 acceptance test가 아님, filter는 저장된 모든 pair와 비교, second-order correction은 backtracking 전), 회색은 IPOPT log 열과 문자(Not in the book).
+  ch19map-overview (28 × 15.75 cm, 16:9): 같은 배치와 색. 상자마다 이름, 식 번호, 역할 한 줄, 책 쪽수, ch19v4 slide 번호만 있고 식은 없다.
+  덱 쪽 번호가 바뀌면(새 버전) overview의 slide 번호를 고쳐야 한다.
+  책과 다르게 처리한 곳: A_E, A_I, c_E, c_I, ∇f의 인자 (x)를 생략했다(범례에 정의). second-order correction, restoration phase, filter는
+  Algorithm 19.2에 없어서 Ch. 15에서 가져와 흐름에 넣고 "From Chapter 15"로 표시했다. KKT system 크기 n+2m+l, n+m+l, n+l은 책에 인쇄된 수가 아니라 미지수 개수다.
+  서식: ch19v4와 같은 beamer preamble에 `\geometry`로 종이 크기만 바꿨다. ch19map은 본문 10.95pt·작은 글씨 10pt지만 종이가 커서 프로젝터로는 상자 제목 정도만 읽힌다. 화면에 띄울 때는 overview를 쓴다.
+- 12/8 판서 목록 (교수님과 정한 순서, 지도의 번호와 같다. 대괄호는 IPOPT log):
+  1. KKT system을 풀어 p를 구한다. factorization에서 inertia를 읽고, 틀리면 inertia correction 후 다시 푼다 [lg(rg)].
+  2. Fraction to the boundary로 α^max를 정한다(s, z > 0 유지). 3. 첫 trial point를 merit function 또는 filter로 검사한다 [f, h].
+  4. 거부되면 second-order correction [F, H]. 5. 또 거부되면 p 방향으로 backtracking [ls]. 6. α < α_min이면 restoration phase [R, r].
+  7. inner test를 만족하면 μ를 줄인다 [lg(mu)]. 8. KKT error ≤ tol이면 멈춘다 [inf_pr, inf_du].
+  alpha_pr, alpha_du는 실제로 쓴 step length라서 2번이 아니라 new iterate (19.28)에 붙는다.
+- 수업 진행: 12/1 1–13쪽, 12/3 14–27쪽(16·17쪽은 건너뜀). 12/8에 전 과정을 판서로 다시 정리하고 28–33쪽과 IPOPT 사용 30분.
+- 교수님 지시(12/1): 덱 버전을 임의로 올리지 않는다. 덱의 빈틈은 지적만 하고 수업 중 말로 보완한다. 새 버전은 요청이 있을 때만 만든다.
+  ch19v4에서 교수님이 찾은 것 (다음 버전을 요청받으면 반영):
+  2쪽에 제약 번호 1, 2, 3과 working set W의 정의가 없다. Z가 diag(z)(3쪽)와 null-space basis(7·15쪽) 두 뜻으로 쓰인다.
+  8쪽 "F is the left side of (19.2)"가 모호하다. 13쪽 "whenever A has a row"는 A가 full row rank일 때의 서술이고, "still gives an accurate step"은 책의 "usually accurate"보다 강하다.
+  14쪽은 "(19.12)가 quadratic model의 KKT system"임을 유도 없이 말한다(§18.1 pp. 531–532의 (18.7)–(18.9), λ_{k+1} = λ_k + p_λ).
+  25쪽(§19.4) 위 section 이름이 §19.3으로 나온다. 덱은 책과 달리 nonconvexity를 updating μ보다 앞에 둔다(이유를 적어 두지 않았다).
 
 
 ### Ch. 16, 18 (수업 범위 밖, FREEDOM용)
