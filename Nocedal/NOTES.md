@@ -343,6 +343,20 @@ Ch. 8, 9, 11, 16–18 덱도 있으나 수업 범위 밖이다.
   8쪽 "F is the left side of (19.2)"가 모호하다. 13쪽 "whenever A has a row"는 A가 full row rank일 때의 서술이고, "still gives an accurate step"은 책의 "usually accurate"보다 강하다.
   14쪽은 "(19.12)가 quadratic model의 KKT system"임을 유도 없이 말한다(§18.1 pp. 531–532의 (18.7)–(18.9), λ_{k+1} = λ_k + p_λ).
   25쪽(§19.4) 위 section 이름이 §19.3으로 나온다. 덱은 책과 달리 nonconvexity를 updating μ보다 앞에 둔다(이유를 적어 두지 않았다).
+- Optimiseus Map - Golden Path (2026-12-08): `Nocedal/Optimiseus Map - Golden Path.jpg`, 만드는 script는 `src/Optimiseus Map - Golden Path.py`.
+  원본 `Optimiseus Map.jpg`는 그대로 두고, 그 위에 이타카로 가는 최단 경로를 금색으로 그린 판이다.
+  교수님 생각(12/7): Ch. 3(Armijo backtracking, Newton)과 Ch. 12(KKT)만 하고 Ch. 19로 가는 숏코스가 있었다. Wolfe conditions도 필요 없다.
+  경로: ② Troy (Ch. 3) → ⑧ The Underworld (Ch. 12) → ⑦ Scylla & Charybdis (merit function) → ⑨ Ithaca (Ch. 19). 출발은 ②로 한다(교수님 지시).
+  완전한 직행은 아니다. ⑦ 자리에서 §15.4–15.6, §16.1(Theorem 16.2, 16.3, pp. 451–454), §18.3의 merit function 부분(Theorem 18.2, pp. 540–543)이 필요하다.
+  ⑧ → ⑦ → ⑨ 구간은 원래 빨간 화살표를 금색으로 바꿔 칠했고, 네 정거장 번호에 금색 고리를 둘렀다.
+  Sirens를 지난 자리에 "Untied, on deck: Shampoo · SOAP · Muon" 표를 넣었다(11월 학생 발표 수업). 실제 순서는 Ch. 7과 Ch. 12 사이였지만 ⑥ 아래 배 주변에는 자리가 없다.
+- Example 19.2를 IPOPT 3.14.19로 돌린 결과 (2026-12-07, 덱 28쪽 설명에 필요):
+  기본 방법 (19.6)–(19.9)은 책대로 (−β, 0, 0)에서 멈춘다(x = −2, s = (1, 1)에서 6 iteration 만에 α_s < 1e-8, β = 1.541).
+  IPOPT는 처음 네 iteration에 같은 현상을 보인 뒤(alpha_pr 0.34 → 0.12 → 0.0059 → 0.00073) restoration phase로 넘어가지만, 해 x = 1이 아니라
+  (−1, 0, 0)에서 "Converged to a point of local infeasibility"로 끝난다(16 iteration). 그 점이 constraint violation의 local minimizer이기 때문이다
+  (s = 0에서 violation은 −1 < x < 1 구간에서 1.5 − x − x²).
+  그래서 "IPOPT는 Example 19.2를 푼다"고 말하면 틀린다. restoration은 violation의 stationary point도 아닌 점에서 멈추는 일을 막을 뿐이다.
+  x ≥ 0.5에서 시작하면 풀린다. 왼쪽이라도 s₁이 충분히 크면 풀린다(x = −2, s₁ = 20). monotone·adaptive, slack 형태·부등식 형태 모두 같은 결과.
 
 
 ### Ch. 16, 18 (수업 범위 밖, FREEDOM용)
